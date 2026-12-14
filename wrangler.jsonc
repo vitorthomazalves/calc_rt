@@ -11,7 +11,9 @@
   "vars": {
     // Calculadora oficial com a base de produção, na VPS (pasta vps/ deste repositório).
     // Para desenvolver localmente, .dev.vars sobrescreve (ex.: http://localhost:8080).
-    "API_ORIGIN": "https://calc-api.vitorthomazalves.com.br"
+    "API_ORIGIN": "https://calc-api.vitorthomazalves.com.br",
+    // Repositório onde o botão "Reportar erro" abre issues (segredo GITHUB_TOKEN).
+    "GITHUB_REPO": "vitorthomazalves/calc_rt"
   },
   // Segredo CALC_CHAVE (wrangler secret put CALC_CHAVE): mesmo valor exigido pelo Caddy da VPS.
   "ratelimits": [
@@ -20,6 +22,12 @@
       "namespace_id": "4101",
       // 300 chamadas por minuto por IP (validar uma nota grande faz uma chamada por item).
       "simple": { "limit": 300, "period": 60 }
+    },
+    {
+      // Reportes de erro: até 5 por minuto por IP.
+      "name": "LIMITE_REPORTES",
+      "namespace_id": "4102",
+      "simple": { "limit": 5, "period": 60 }
     }
   ],
   "routes": [

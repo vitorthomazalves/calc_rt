@@ -4,29 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calculadora RTC · CBS, IBS e IS</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f5f4a'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>%25</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2300017a'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>%25</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topo">
-    <div class="marca">
-      <span class="logo">%</span>
-      <div>
-        <h1>Calculadora RTC</h1>
-        <p>CBS, IBS e Imposto Seletivo · LC 214/2025 · regime regular · projeto independente</p>
+    <div class="wrap topo-linha">
+      <a class="marca" href="./" aria-label="Início da Calculadora RTC">
+        <span class="logo" aria-hidden="true">%</span>
+        <span class="marca-nome">Calculadora RTC</span>
+      </a>
+      <nav class="abas" role="tablist" aria-label="Ferramentas">
+        <button class="aba ativa" data-aba="calcular" role="tab">Calcular operação</button>
+        <button class="aba" data-aba="xml" role="tab">Validar XML</button>
+        <button class="aba" data-aba="consultar" role="tab">Consultas</button>
+        <button class="aba" data-aba="base" role="tab">Base unificada</button>
+      </nav>
+      <div id="status" class="status status-checando" title="Situação da API da calculadora">
+        <span class="ponto"></span><span id="status-texto">Verificando API…</span>
       </div>
-    </div>
-    <div id="status" class="status status-checando" title="Situação da API da calculadora">
-      <span class="ponto"></span><span id="status-texto">Verificando API…</span>
     </div>
   </header>
 
-  <nav class="abas" role="tablist">
-    <button class="aba ativa" data-aba="calcular" role="tab">Calcular operação</button>
-    <button class="aba" data-aba="xml" role="tab">Validar XML</button>
-    <button class="aba" data-aba="consultar" role="tab">Consultas</button>
-    <button class="aba" data-aba="base" role="tab">Base unificada</button>
-  </nav>
+  <section class="hero">
+    <div class="shards" aria-hidden="true"><i style="left:6%;top:24%;width:70px;height:34px;animation-delay:-2s"></i><i style="left:16%;top:66%;width:46px;height:22px;animation-delay:-7s"></i><i style="left:30%;top:30%;width:26px;height:14px;animation-delay:-4s"></i><i style="left:62%;top:20%;width:40px;height:20px;animation-delay:-3s"></i><i style="left:72%;top:60%;width:90px;height:52px;animation-delay:-9s"></i><i style="left:84%;top:28%;width:54px;height:26px;animation-delay:-5s"></i><i style="left:92%;top:70%;width:34px;height:18px;animation-delay:-12s"></i><i style="left:47%;top:72%;width:48px;height:20px;animation-delay:-1s"></i></div>
+    <div class="wrap">
+      <div class="eyebrow">Reforma Tributária · LC 214/2025 · regime regular</div>
+      <h1>Calculadora de CBS, IBS e Imposto Seletivo</h1>
+      <p class="lead">Calcule operações, confira os impostos de uma NF-e e consulte as tabelas oficiais, usando a calculadora oficial da Receita Federal com a base de produção. Projeto independente.</p>
+    </div>
+  </section>
 
   <main>
     <!-- ============ CALCULAR ============ -->
@@ -257,13 +267,56 @@
     </div>
   </template>
 
-  <footer class="rodape">
+  <p class="rodape-nota wrap">
     <strong>Projeto independente, sem vínculo com a Receita Federal.</strong>
     Os cálculos são feitos pela <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">calculadora oficial da Receita Federal</a> (licença MIT).
     Os resultados são simulações e não substituem a orientação de um contador.
-    <a href="https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/swagger-ui/index.html" target="_blank" rel="noopener">Documentação da API</a> ·
-    <a href="https://github.com/vitorthomazalves/calc_rt" target="_blank" rel="noopener">Código-fonte</a>
+  </p>
+  <footer class="rodape">
+    <div class="wrap">
+      <span><b>Calculadora RTC</b> · CBS, IBS e IS</span>
+      <span><a href="https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/swagger-ui/index.html" target="_blank" rel="noopener">Documentação da API</a> ·
+      <a href="https://github.com/vitorthomazalves/calc_rt" target="_blank" rel="noopener">Código-fonte</a></span>
+    </div>
   </footer>
+
+  <button type="button" class="fab" id="fab-reportar" title="Reportar um erro na calculadora" aria-label="Reportar erro">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 1 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6 13H2M22 13h-4M3 21l3.2-2.4M21 21l-3.2-2.4M3 7l3 2M21 7l-3 2"/></svg><span>Reportar erro</span>
+  </button>
+
+  <dialog id="dlg-reportar" aria-labelledby="rp-titulo">
+    <form id="rp-form" method="dialog" autocomplete="off" novalidate>
+      <div class="dlg-topo">
+        <strong id="rp-titulo">Reportar erro</strong>
+        <button type="button" class="btn-sec" id="rp-fechar">Fechar</button>
+      </div>
+      <div class="rp-corpo">
+        <p class="dica">Algo não funcionou? Conte aqui. O reporte vira uma <em>issue</em> pública no GitHub do projeto, então não inclua dados pessoais, CNPJ/CPF reais nem o conteúdo de notas fiscais.</p>
+        <label>Onde aconteceu
+          <select id="rp-ferramenta">
+            <option value="Calcular operação">Calcular operação</option>
+            <option value="Validar XML">Validar XML</option>
+            <option value="Consultas">Consultas</option>
+            <option value="Base unificada">Base unificada</option>
+            <option value="Alíquotas">Alíquotas</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </label>
+        <label>O que aconteceu?
+          <textarea id="rp-descricao" rows="5" maxlength="3000" required placeholder="O que você fez, o que esperava ver e o que apareceu."></textarea>
+        </label>
+        <label>Seu nome ou contato <small>(opcional, aparece na issue)</small>
+          <input id="rp-nome" maxlength="80">
+        </label>
+        <label class="rp-mel" aria-hidden="true">Não preencha <input id="rp-site" tabindex="-1" autocomplete="off"></label>
+        <label class="rp-check"><input type="checkbox" id="rp-contexto" checked> Anexar o contexto técnico (aba, data, UF/município, última mensagem de erro e navegador)</label>
+        <p class="dica" id="rp-msg" role="status"></p>
+      </div>
+      <div class="rp-rodape">
+        <button type="submit" class="btn-pri" id="rp-enviar">Enviar reporte</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="app.js" type="module"></script>
 </body>

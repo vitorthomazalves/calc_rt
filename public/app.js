@@ -14,12 +14,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const hoje = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso local
 
 // ------------------------------------------------------------------ API
+let ultimoErro = null; // vai no reporte de erro, se a pessoa permitir
 async function chamar(caminho, opcoes = {}) {
   const resp = await fetch(caminho, opcoes);
   const tipo = resp.headers.get('content-type') || '';
   const corpo = tipo.includes('json') ? await resp.json().catch(() => null) : await resp.text();
   if (!resp.ok) {
     const erro = new Error(mensagemErro(corpo, resp.status));
+    ultimoErro = { quando: new Date().toISOString(), caminho: String(caminho).split('?')[0], status: resp.status, mensagem: erro.message.slice(0, 400) };
     erro.status = resp.status;
     erro.corpo = corpo;
     throw erro;
@@ -1072,3 +1074,70 @@ function mostrarValidacao(n, enviados, op, r, xsd, bases, avisoSimulado) {
   $('#xml-ver-resp').addEventListener('click', () => abrirDialogo('Resposta da calculadora', JSON.stringify(r, null, 2), 'resposta.json'));
   $('#xml-ver-grupos').addEventListener('click', () => abrirDialogo('Grupos de tributação enviados ao XSD', montarXmlGrupos(n), 'grupos.xml'));
 }
+
+// ------------------------------------------------------------------ reportar erro (vira issue no GitHub)
+const dlgRp = $('#dlg-reportar');
+const NOMES_ABA = { calcular: 'Calcular operação', xml: 'Validar XML', consultar: 'Consultas', base: 'Base unificada' };
+const abaAtual = () => $('.aba.ativa')?.dataset.aba || 'calcular';
+
+$('#fab-reportar').addEventListener('click', () => {
+  $('#rp-ferramenta').value = NOMES_ABA[abaAtual()] || 'Outro';
+  $('#rp-msg').textContent = '';
+  $('#rp-msg').className = 'dica';
+  $('#rp-enviar').disabled = false;
+  dlgRp.showModal();
+  $('#rp-descricao').focus();
+});
+$('#rp-fechar').addEventListener('click', () => dlgRp.close());
+
+function contextoTecnico() {
+  return {
+    aba: NOMES_ABA[abaAtual()],
+    dataFatoGerador: elData.value || null,
+    uf: elUf.value || null,
+    municipio: elMun.value ? (elMun.selectedOptions[0]?.textContent || '').trim() : null,
+    itens: $$('.item').length,
+    status: $('#status-texto')?.textContent || null,
+    ultimoErro,
+    navegador: navigator.userAgent,
+    tela: `${innerWidth}x${innerHeight}`,
+  };
+}
+
+$('#rp-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('#rp-msg');
+  const descricao = $('#rp-descricao').value.trim();
+  if (descricao.length < 10) {
+    msg.className = 'dica erro';
+    msg.textContent = 'Descreva o erro com pelo menos algumas palavras.';
+    $('#rp-descricao').focus();
+    return;
+  }
+  const botao = $('#rp-enviar');
+  botao.disabled = true;
+  msg.className = 'dica';
+  msg.textContent = 'Enviando…';
+  try {
+    const { corpo } = await chamar('/api/reportar', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ferramenta: $('#rp-ferramenta').value,
+        descricao,
+        nome: $('#rp-nome').value.trim(),
+        site: $('#rp-site').value,
+        contexto: $('#rp-contexto').checked ? contextoTecnico() : null,
+      }),
+    });
+    msg.className = 'dica ok';
+    msg.innerHTML = corpo?.url
+      ? `Obrigado! O reporte virou a issue <a href="${esc(corpo.url)}" target="_blank" rel="noopener">#${esc(corpo.numero)}</a> no GitHub.`
+      : 'Obrigado! Reporte enviado.';
+    $('#rp-descricao').value = '';
+  } catch (e) {
+    msg.className = 'dica erro';
+    msg.textContent = `Não consegui enviar: ${e.message}`;
+    botao.disabled = false;
+  }
+});
