@@ -8,24 +8,12 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // A calculadora oficial roda num Cloudflare Container (container/Dockerfile) com a base
-  // de produção. Para desenvolver sem Docker: npm run dev (repassa para a API local na 8080).
-  "containers": [
-    {
-      "class_name": "CalculadoraApi",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": { "dockerfile": "./container/Dockerfile", "build_context": "./container" }
-      }
-    }
-  ],
-  "durable_objects": {
-    "bindings": [{ "name": "API", "class_name": "CalculadoraApi" }]
+  "vars": {
+    // Calculadora oficial com a base de produção, na VPS (pasta vps/ deste repositório).
+    // Para desenvolver localmente, .dev.vars sobrescreve (ex.: http://localhost:8080).
+    "API_ORIGIN": "https://calc-api.vitorthomazalves.com.br"
   },
-  "exports": {
-    "CalculadoraApi": { "type": "durable-object", "storage": "sqlite" }
-  },
-  "dev": { "enable_containers": false },
+  // Segredo CALC_CHAVE (wrangler secret put CALC_CHAVE): mesmo valor exigido pelo Caddy da VPS.
   "ratelimits": [
     {
       "name": "LIMITE",

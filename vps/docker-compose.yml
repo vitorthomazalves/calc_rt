@@ -1,0 +1,16 @@
+# Calculadora oficial da Receita (base de produção) na VPS.
+# O site calculadora.vitorthomazalves.com.br (Cloudflare Worker) chama esta API pelo Caddy da VPS.
+services:
+  calc-api:
+    build: ../container
+    image: calc-rt-api:latest
+    container_name: calc-api
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: offline
+      JAVA_TOOL_OPTIONS: "-Xmx768m"
+    mem_limit: 1200m
+    networks: [web]
+networks:
+  web:
+    external: true

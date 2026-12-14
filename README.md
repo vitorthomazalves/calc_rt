@@ -34,24 +34,26 @@ as alíquotas vêm preenchidas com as da própria nota; dá para corrigi-las e c
 ```
 navegador ──► Cloudflare Worker (calculadora.vitorthomazalves.com.br)
                 ├─ /            → arquivos de public/ (HTML, CSS, JS puros)
-                └─ /api/calculadora/* → Cloudflare Container com a calculadora oficial
-                                         (Java, base de produção, sem acesso à internet)
+                └─ /api/calculadora/* → VPS (calc-api.vitorthomazalves.com.br, Caddy + Docker)
+                                         calculadora oficial em Java, com a base de produção
 ```
 
-Por que um container e não a API online da Receita? A API online (`piloto-cbs.tributos.gov.br`) é o ambiente de
+Por que uma instância própria e não a API online da Receita? A API online (`piloto-cbs.tributos.gov.br`) é o ambiente de
 **homologação**: para fatos geradores a partir de 01/11/2026 ela aplica alíquotas de teste (CBS 11,2%, IBS 0,05% +
 0,05%). A base de produção da própria calculadora aplica as alíquotas de referência de 2026 (CBS 0,9%, IBS 0,1%).
 
 | Arquivo/pasta | O que é |
 |---|---|
 | `public/` | A interface. Sem build e sem dependências |
-| `worker/index.js` | Worker: repassa só `/api/calculadora/*` ao container, limita requisições por IP e faz cache das tabelas oficiais |
+| `worker/index.js` | Worker: repassa só `/api/calculadora/*` à VPS (com o cabeçalho secreto `X-Calc-Chave`), limita requisições por IP e faz cache das tabelas oficiais |
 | `container/Dockerfile` | Compila a calculadora oficial (commit fixo do repositório da Receita) e gera a base de produção |
-| `wrangler.jsonc` | Configuração do Cloudflare (domínio, limite, container) |
+| `vps/docker-compose.yml` | Sobe a calculadora na VPS (container `calc-api`, rede `web` do Caddy) |
+| `wrangler.jsonc` | Configuração do Cloudflare (domínio, limite, `API_ORIGIN`) |
 | `server.mjs` | Servidor Node local, para usar com a calculadora rodando no seu PC |
 | `iniciar.ps1` / `iniciar.cmd` / `parar.ps1` | Sobem/param a calculadora Java local + a interface (Windows) |
 
-O container desliga sozinho após 30 minutos sem uso; a primeira consulta depois disso espera a calculadora ligar.
+Na VPS, o Caddy só repassa `/api/calculadora/*` quando o cabeçalho `X-Calc-Chave` confere com o segredo
+`CALC_CHAVE` do Worker; qualquer outro acesso recebe 403.
 
 ## Rodar localmente
 
@@ -70,21 +72,22 @@ Observações do Windows:
 
 ## Publicar
 
-Containers exigem o plano **Workers Paid** do Cloudflare e Docker para montar a imagem.
-
-O jeito recomendado é o **Workers Builds** (o Cloudflare compila a imagem; não precisa de Docker no PC): no painel,
-em *Workers & Pages* → `calc-rt` → *Settings* → *Builds*, conecte este repositório do GitHub, com o comando de deploy
-`npx wrangler deploy`. A cada push na `main` o site é publicado de novo.
-
-Com Docker na máquina, também dá para publicar direto:
+**Interface e Worker** (com `npx wrangler login` feito):
 
 ```powershell
-npx wrangler login
 npm run deploy
 ```
 
 O domínio `calculadora.vitorthomazalves.com.br` é criado automaticamente pelo `wrangler deploy` (custom domain do
 Workers), desde que a zona `vitorthomazalves.com.br` esteja na mesma conta do Cloudflare.
+
+**Calculadora na VPS** (pasta `/root/calc-rt`, com `container/` e `vps/` deste repositório):
+
+```bash
+cd /root/calc-rt/vps && docker compose build && docker compose up -d
+```
+
+Para atualizar a versão da calculadora, troque o `COMMIT` no `container/Dockerfile` e rode o comando acima.
 
 ## Créditos
 

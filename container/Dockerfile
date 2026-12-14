@@ -1,12 +1,12 @@
 # Calculadora oficial da Receita (calculadora-rtc-regime-regular), com a base de produção,
-# empacotada para rodar como Cloudflare Container.
+# empacotada em Docker (roda na VPS: ver vps/docker-compose.yml).
 #
 # Por que não usar a API online da Receita? Ela é o ambiente de homologação ("piloto") e,
 # para fatos geradores a partir de 01/11/2026, aplica alíquotas de teste (CBS 11,2%...).
 # A base de produção (flyway-pro) aplica as alíquotas de referência oficiais de 2026.
 
 # ---------------------------------------------------------------- build
-FROM eclipse-temurin:25-jdk AS build
+FROM maven:3.9-eclipse-temurin-25 AS build
 
 # Versão fixa do repositório oficial (v1.7.3, base V0074). Para atualizar, troque o commit.
 ARG REPO=https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
@@ -21,9 +21,10 @@ RUN git init -q && git remote add origin "$REPO" \
 
 # 1) cria a base SQLite de produção a partir dos scripts do Flyway do próprio repositório
 # 2) gera o jar da API
-RUN chmod +x mvnw && mkdir -p calculadora/db \
-    && ./mvnw -B -q flyway:migrate -Dflyway.configFiles=flyway/flyway-pro.conf \
-    && ./mvnw -B -q clean package -DskipTests \
+# (o mvnw do repositório depende de um jar que não é versionado; usamos o Maven da imagem)
+RUN mkdir -p calculadora/db \
+    && mvn -B -q flyway:migrate -Dflyway.configFiles=flyway/flyway-pro.conf \
+    && mvn -B -q clean package -DskipTests \
     && test -s calculadora/db/calculadora-pro.db
 
 # ---------------------------------------------------------------- execução
