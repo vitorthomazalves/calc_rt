@@ -1,0 +1,14 @@
+# Calculadora oficial da Receita (clonada pelo iniciar.ps1) e JDK portátil
+calculadora/
+jdk/
+tmp/
+
+# Logs
+*.log
+*.log.err
+
+# Node / Cloudflare
+node_modules/
+.wrangler/
+.dev.vars
+.env

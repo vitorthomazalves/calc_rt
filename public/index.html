@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora RTC · CBS, IBS e IS</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231f5f4a'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>%25</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="logo">%</span>
+      <div>
+        <h1>Calculadora RTC</h1>
+        <p>CBS, IBS e Imposto Seletivo · LC 214/2025 · regime regular · projeto independente</p>
+      </div>
+    </div>
+    <div id="status" class="status status-checando" title="Situação da API da calculadora">
+      <span class="ponto"></span><span id="status-texto">Verificando API…</span>
+    </div>
+  </header>
+
+  <nav class="abas" role="tablist">
+    <button class="aba ativa" data-aba="calcular" role="tab">Calcular operação</button>
+    <button class="aba" data-aba="xml" role="tab">Validar XML</button>
+    <button class="aba" data-aba="consultar" role="tab">Consultas</button>
+    <button class="aba" data-aba="base" role="tab">Base unificada</button>
+  </nav>
+
+  <main>
+    <!-- ============ CALCULAR ============ -->
+    <section id="aba-calcular" class="painel ativo">
+      <form id="form-operacao" autocomplete="off">
+        <div class="cartao">
+          <div class="cartao-titulo">
+            <h2>Operação</h2>
+            <div class="acoes">
+              <button type="button" id="btn-exemplo" class="btn-sec">Carregar exemplo</button>
+              <button type="button" id="btn-limpar" class="btn-sec">Limpar</button>
+            </div>
+          </div>
+          <div class="grade grade-4">
+            <label>Data do fato gerador
+              <input type="date" id="op-data" required>
+            </label>
+            <label>UF
+              <select id="op-uf" required><option value="">Carregando…</option></select>
+            </label>
+            <label class="col-2">Município
+              <select id="op-municipio" required disabled><option value="">Escolha a UF</option></select>
+            </label>
+          </div>
+
+          <div id="bloco-aliquotas" class="aliquotas">
+            <div class="aliquotas-cabecalho">
+              <strong>Alíquotas nominais</strong>
+              <span id="aliquotas-aviso" class="dica"></span>
+            </div>
+            <div class="grade grade-3">
+              <label>CBS (%)
+                <input type="number" id="aliq-cbs" step="0.0001" min="0" value="8.8">
+              </label>
+              <label>IBS estadual (%)
+                <input type="number" id="aliq-ibsuf" step="0.0001" min="0" value="0.05">
+              </label>
+              <label>IBS municipal (%)
+                <input type="number" id="aliq-ibsmun" step="0.0001" min="0" value="0.05">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="cartao">
+          <div class="cartao-titulo">
+            <h2>Itens</h2>
+            <button type="button" id="btn-add-item" class="btn-sec">+ Adicionar item</button>
+          </div>
+          <div id="lista-itens" class="lista-itens"></div>
+        </div>
+
+        <div class="barra-acao">
+          <button type="submit" id="btn-calcular" class="btn-pri">Calcular tributos</button>
+          <button type="button" id="btn-json" class="btn-sec">Ver JSON da requisição</button>
+        </div>
+      </form>
+
+      <div id="resultado" class="resultado" hidden></div>
+    </section>
+
+    <!-- ============ VALIDAR XML ============ -->
+    <section id="aba-xml" class="painel">
+      <div class="cartao">
+        <h2>Validar os tributos de uma NF-e / NFC-e</h2>
+        <p class="dica">Carregue o XML da nota. A tela lê os itens e os grupos IBSCBS e IS, recalcula tudo na calculadora oficial e mostra as diferenças. O XML é lido no seu navegador e não é guardado; só os dados necessários ao cálculo (itens, valores e grupos de tributação) são enviados à calculadora da Receita.</p>
+        <label id="xml-drop" class="drop">
+          <input type="file" id="xml-arquivo" accept=".xml,text/xml,application/xml" hidden>
+          <span class="drop-icone">⇪</span>
+          <strong>Arraste o XML aqui ou clique para escolher</strong>
+          <span class="dica">NF-e (modelo 55) ou NFC-e (modelo 65), com ou sem o envelope nfeProc</span>
+        </label>
+        <div class="acoes" style="margin-top:12px">
+          <button type="button" id="xml-usar-exemplo" class="btn-sec">Usar XML de exemplo</button>
+          <a class="btn-sec" href="exemplos/nfe-exemplo.xml" download>Baixar XML de exemplo</a>
+        </div>
+      </div>
+
+      <div id="xml-config" class="cartao" hidden>
+        <div class="cartao-titulo">
+          <h2 id="xml-titulo">Nota</h2>
+          <button type="button" id="xml-revalidar" class="btn-pri">Revalidar</button>
+        </div>
+        <div id="xml-cabecalho" class="kv"></div>
+        <div id="xml-bloco-aliquotas" class="aliquotas">
+          <div class="aliquotas-cabecalho">
+            <strong>Alíquotas nominais usadas no recálculo</strong>
+            <span id="xml-aliquotas-aviso" class="dica"></span>
+          </div>
+          <div class="grade grade-3">
+            <label>CBS (%) <input type="number" id="xml-aliq-cbs" step="0.0001" min="0"></label>
+            <label>IBS estadual (%) <input type="number" id="xml-aliq-ibsuf" step="0.0001" min="0"></label>
+            <label>IBS municipal (%) <input type="number" id="xml-aliq-ibsmun" step="0.0001" min="0"></label>
+          </div>
+        </div>
+      </div>
+
+      <div id="xml-resultado"></div>
+    </section>
+
+    <!-- ============ CONSULTAR ============ -->
+    <section id="aba-consultar" class="painel">
+      <div class="cartao">
+        <h2>Consultas aos dados abertos</h2>
+        <p class="dica">Consulta as tabelas oficiais embarcadas na calculadora.</p>
+        <form id="form-consulta" class="grade grade-4 alinhar-base">
+          <label>O que consultar
+            <select id="cons-tipo">
+              <option value="ncm">NCM (bem)</option>
+              <option value="nbs">NBS (serviço)</option>
+              <option value="classtrib">Classificação tributária (cClassTrib)</option>
+              <option value="cst">CSTs e classificações de CBS/IBS</option>
+              <option value="fundamentacao">Fundamentações legais</option>
+            </select>
+          </label>
+          <label id="cons-codigo-label">Código
+            <input id="cons-codigo" placeholder="Ex.: 22030000">
+          </label>
+          <label>Data de referência
+            <input type="date" id="cons-data" required>
+          </label>
+          <button class="btn-pri" type="submit">Consultar</button>
+        </form>
+      </div>
+      <div id="cons-resultado"></div>
+    </section>
+
+    <!-- ============ BASE UNIFICADA ============ -->
+    <section id="aba-base" class="painel">
+      <div class="cartao">
+        <h2>Base de cálculo unificada (NF-e / NFC-e)</h2>
+        <p class="dica">Calcula as bases do regime regular (RG), do Imposto Seletivo (IS) e do Simples Nacional (SN) a partir dos valores da nota, aplicando a vigência de cada componente no ano.</p>
+        <form id="form-base">
+          <div class="grade grade-4">
+            <label>Ano do fato gerador <input type="number" name="anoFatoGerador" value="2027" min="2026" max="2040" required></label>
+            <label>Documento
+              <select name="tipoDocumento"><option value="55">NF-e (55)</option><option value="65">NFC-e (65)</option></select>
+            </label>
+            <label>Natureza
+              <select name="natureza"><option value="bem">Bem</option><option value="servico">Serviço</option></select>
+            </label>
+          </div>
+          <div class="grade grade-6 campos-valor">
+            <label>vProd <input type="number" step="0.01" name="vProd" value="1000"></label>
+            <label>vFrete <input type="number" step="0.01" name="vFrete" value="0"></label>
+            <label>vSeg <input type="number" step="0.01" name="vSeg" value="0"></label>
+            <label>vOutro <input type="number" step="0.01" name="vOutro" value="0"></label>
+            <label>vDesc <input type="number" step="0.01" name="vDesc" value="0"></label>
+            <label>vIS <input type="number" step="0.01" name="vIS" value="0"></label>
+            <label>vICMS <input type="number" step="0.01" name="vICMS" value="0"></label>
+            <label>vFCP <input type="number" step="0.01" name="vFCP" value="0"></label>
+            <label>vPIS <input type="number" step="0.01" name="vPIS" value="0"></label>
+            <label>vCOFINS <input type="number" step="0.01" name="vCOFINS" value="0"></label>
+          </div>
+          <div class="barra-acao"><button class="btn-pri" type="submit">Calcular bases</button></div>
+        </form>
+      </div>
+      <div id="base-resultado"></div>
+    </section>
+  </main>
+
+  <dialog id="dlg">
+    <div class="dlg-topo">
+      <h3 id="dlg-titulo"></h3>
+      <div class="acoes">
+        <button type="button" id="dlg-copiar" class="btn-sec">Copiar</button>
+        <button type="button" id="dlg-baixar" class="btn-sec">Baixar</button>
+        <button type="button" id="dlg-fechar" class="btn-sec" aria-label="Fechar">✕</button>
+      </div>
+    </div>
+    <pre id="dlg-conteudo"></pre>
+  </dialog>
+
+  <template id="tpl-item">
+    <div class="item">
+      <div class="item-topo">
+        <span class="item-num"></span>
+        <div class="seg">
+          <button type="button" class="seg-btn ativo" data-tipo="ncm">Bem (NCM)</button>
+          <button type="button" class="seg-btn" data-tipo="nbs">Serviço (NBS)</button>
+        </div>
+        <button type="button" class="btn-remover" title="Remover item">Remover</button>
+      </div>
+      <div class="grade grade-item">
+        <label class="lbl-codigo">NCM
+          <input class="f-codigo" inputmode="numeric" placeholder="8 dígitos" required>
+          <small class="f-codigo-desc"></small>
+        </label>
+        <label>CST
+          <select class="f-cst" required></select>
+        </label>
+        <label class="col-2">Classificação tributária (cClassTrib)
+          <select class="f-class" required></select>
+        </label>
+        <label>Base de cálculo (R$)
+          <input class="f-base" type="number" step="0.01" min="0" placeholder="vazio se tiver IS">
+        </label>
+        <label>Quantidade
+          <input class="f-qtd" type="number" step="any" min="0">
+        </label>
+        <label>Unidade
+          <input class="f-un" placeholder="UN, KG, LT…" maxlength="6">
+        </label>
+      </div>
+      <details class="is">
+        <summary>Imposto Seletivo</summary>
+        <div class="grade grade-item">
+          <label>CST do IS
+            <select class="f-is-cst"></select>
+          </label>
+          <label class="col-2">cClassTrib do IS
+            <select class="f-is-class"></select>
+          </label>
+          <label>Base do IS (R$)
+            <input class="f-is-base" type="number" step="0.01" min="0">
+          </label>
+          <label>Alíquota ad valorem (%)
+            <input class="f-is-adval" type="number" step="0.0001" min="0">
+          </label>
+          <label>Alíquota ad rem (R$/un)
+            <input class="f-is-adrem" type="number" step="0.0001" min="0">
+          </label>
+          <label>IS informado (R$)
+            <input class="f-is-inf" type="number" step="0.01" min="0">
+          </label>
+        </div>
+      </details>
+    </div>
+  </template>
+
+  <footer class="rodape">
+    <strong>Projeto independente, sem vínculo com a Receita Federal.</strong>
+    Os cálculos são feitos pela <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener">calculadora oficial da Receita Federal</a> (licença MIT).
+    Os resultados são simulações e não substituem a orientação de um contador.
+    <a href="https://piloto-cbs.tributos.gov.br/servico/calculadora-consumo/api/swagger-ui/index.html" target="_blank" rel="noopener">Documentação da API</a> ·
+    <a href="https://github.com/vitorthomazalves/calc_rt" target="_blank" rel="noopener">Código-fonte</a>
+  </footer>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "calc-rt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interface Web para a calculadora oficial de CBS, IBS e Imposto Seletivo da Receita Federal (LC 214/2025)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "local": "node server.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.50.0"
+  }
+}
