@@ -34,34 +34,34 @@ as alíquotas vêm preenchidas com as da própria nota; dá para corrigi-las e c
 ```
 navegador ──► Cloudflare Worker (calculadora.vitorthomazalves.com.br)
                 ├─ /            → arquivos de public/ (HTML, CSS, JS puros)
-                └─ /api/calculadora/* → API oficial online da Receita (piloto-cbs.tributos.gov.br)
+                └─ /api/calculadora/* → Cloudflare Container com a calculadora oficial
+                                         (Java, base de produção, sem acesso à internet)
 ```
+
+Por que um container e não a API online da Receita? A API online (`piloto-cbs.tributos.gov.br`) é o ambiente de
+**homologação**: para fatos geradores a partir de 01/11/2026 ela aplica alíquotas de teste (CBS 11,2%, IBS 0,05% +
+0,05%). A base de produção da própria calculadora aplica as alíquotas de referência de 2026 (CBS 0,9%, IBS 0,1%).
 
 | Arquivo/pasta | O que é |
 |---|---|
 | `public/` | A interface. Sem build e sem dependências |
-| `worker/index.js` | Worker: repassa só `/api/calculadora/*`, limita requisições por IP e faz cache das tabelas oficiais |
-| `wrangler.jsonc` | Configuração do Cloudflare (domínio, limite, `API_ORIGIN`) |
+| `worker/index.js` | Worker: repassa só `/api/calculadora/*` ao container, limita requisições por IP e faz cache das tabelas oficiais |
+| `container/Dockerfile` | Compila a calculadora oficial (commit fixo do repositório da Receita) e gera a base de produção |
+| `wrangler.jsonc` | Configuração do Cloudflare (domínio, limite, container) |
 | `server.mjs` | Servidor Node local, para usar com a calculadora rodando no seu PC |
 | `iniciar.ps1` / `iniciar.cmd` / `parar.ps1` | Sobem/param a calculadora Java local + a interface (Windows) |
 
-Para apontar o site para outra instância da calculadora (por exemplo, uma sua em container), troque
-`API_ORIGIN` no `wrangler.jsonc`.
+O container desliga sozinho após 30 minutos sem uso; a primeira consulta depois disso espera a calculadora ligar.
 
 ## Rodar localmente
-
-**Sem Java (usa a API online da Receita):**
-
-```powershell
-npm install
-npm run dev
-```
-
-Abre em http://localhost:8787.
 
 **Com a calculadora rodando no seu PC (Windows):** clique duas vezes em `iniciar.cmd`. Na primeira vez ele clona
 a calculadora da Receita, gera o banco e compila (precisa de internet e do **Java 25**: use o do sistema ou extraia
 um JDK 25 portátil na pasta `jdk/`). Depois abre http://localhost:3000. Para parar: feche a janela e rode `parar.ps1`.
+
+**Testar o Worker localmente:** com a calculadora local no ar (porta 8080), copie `.dev.vars.example` para
+`.dev.vars` e rode `npm install` e `npm run dev` (abre em http://localhost:8787). Assim o Worker usa a calculadora
+local em vez do container e não precisa de Docker.
 
 Observações do Windows:
 - Não deixe o projeto dentro do OneDrive: a compilação trava e o banco SQLite não convive bem com a sincronização.
@@ -70,6 +70,14 @@ Observações do Windows:
 
 ## Publicar
 
+Containers exigem o plano **Workers Paid** do Cloudflare e Docker para montar a imagem.
+
+O jeito recomendado é o **Workers Builds** (o Cloudflare compila a imagem; não precisa de Docker no PC): no painel,
+em *Workers & Pages* → `calc-rt` → *Settings* → *Builds*, conecte este repositório do GitHub, com o comando de deploy
+`npx wrangler deploy`. A cada push na `main` o site é publicado de novo.
+
+Com Docker na máquina, também dá para publicar direto:
+
 ```powershell
 npx wrangler login
 npm run deploy
@@ -77,10 +85,6 @@ npm run deploy
 
 O domínio `calculadora.vitorthomazalves.com.br` é criado automaticamente pelo `wrangler deploy` (custom domain do
 Workers), desde que a zona `vitorthomazalves.com.br` esteja na mesma conta do Cloudflare.
-
-**Deploy automático:** a cada push na `main`, o GitHub Actions publica de novo, se os segredos
-`CLOUDFLARE_API_TOKEN` (permissão *Edit Cloudflare Workers*) e `CLOUDFLARE_ACCOUNT_ID` estiverem configurados no
-repositório. Sem eles, o workflow só avisa e não faz nada.
 
 ## Créditos
 

@@ -100,6 +100,7 @@ async function carregarMunicipios(uf, selecionar) {
   } catch (e) {
     elMun.innerHTML = '<option value="">Erro ao carregar municípios</option>';
   }
+  if (!exigeAliquotas()) atualizarAliquotas();
 }
 elUf.addEventListener('change', () => carregarMunicipios(elUf.value));
 
@@ -107,18 +108,48 @@ elUf.addEventListener('change', () => carregarMunicipios(elUf.value));
 function exigeAliquotas() {
   return Number((elData.value || hoje()).slice(0, 4)) >= 2027;
 }
-function atualizarAliquotas() {
+// Valores digitados para 2027+ ficam guardados enquanto a data estiver em 2026.
+const aliqDigitadas = { cbs: '8.8', ibsuf: '0.05', ibsmun: '0.05' };
+let aliqEmUso2026 = false;
+let aliqSeq = 0;
+async function atualizarAliquotas() {
   const usar = exigeAliquotas();
+  const campos = { cbs: $('#aliq-cbs'), ibsuf: $('#aliq-ibsuf'), ibsmun: $('#aliq-ibsmun') };
   $('#bloco-aliquotas').classList.toggle('desligado', !usar);
-  $$('#bloco-aliquotas input').forEach((i) => { i.disabled = !usar; });
-  $('#aliquotas-aviso').textContent = usar
-    ? 'Obrigatórias a partir de 2027. Valores de exemplo: confira as alíquotas vigentes. O resultado sai como cálculo simulado.'
-    : 'Em 2026 a calculadora usa as alíquotas de referência da própria base; não informe alíquotas.';
+  Object.values(campos).forEach((i) => { i.disabled = !usar; });
+  const aviso = $('#aliquotas-aviso');
+  if (usar) {
+    if (aliqEmUso2026) Object.entries(campos).forEach(([k, i]) => { i.value = aliqDigitadas[k]; });
+    aliqEmUso2026 = false;
+    aviso.textContent = 'Obrigatórias a partir de 2027. Valores de exemplo: confira as alíquotas vigentes. O resultado sai como cálculo simulado.';
+    return;
+  }
+  if (!aliqEmUso2026) Object.entries(campos).forEach(([k, i]) => { aliqDigitadas[k] = i.value; });
+  aliqEmUso2026 = true;
+  // Em 2026 a API usa as alíquotas de referência da base oficial: mostramos quais são.
+  const seq = ++aliqSeq;
+  const data = dataRef();
+  const mun = elMun.value;
+  const uf = mun ? mun.slice(0, 2) : '';
+  Object.values(campos).forEach((i) => { i.value = ''; i.placeholder = '…'; });
+  aviso.textContent = 'Em 2026 a calculadora aplica as alíquotas de referência da base oficial (mostradas abaixo); não é possível alterá-las.';
+  const pegar = async (url) => { try { return (await buscarCache(url)).aliquotaReferencia; } catch { return null; } };
+  const [cbs, ibsuf, ibsmun] = await Promise.all([
+    pegar(`${DADOS}/aliquota-uniao?data=${data}`),
+    uf ? pegar(`${DADOS}/aliquota-uf?codigoUf=${uf}&data=${data}`) : null,
+    mun ? pegar(`${DADOS}/aliquota-municipio?codigoMunicipio=${mun}&data=${data}`) : null,
+  ]);
+  if (seq !== aliqSeq || exigeAliquotas()) return;
+  campos.cbs.value = cbs ?? '';
+  campos.ibsuf.value = ibsuf ?? '';
+  campos.ibsmun.value = ibsmun ?? '';
+  Object.values(campos).forEach((i) => { i.placeholder = i.value === '' ? 'escolha UF e município' : ''; });
 }
 elData.addEventListener('change', () => {
   atualizarAliquotas();
   $$('.item').forEach((it) => carregarCsts(it));
 });
+elMun.addEventListener('change', () => { if (!exigeAliquotas()) atualizarAliquotas(); });
 
 // ------------------------------------------------------------------ CST e classificações
 function dataRef() { return elData.value || hoje(); }
@@ -520,7 +551,7 @@ const EXEMPLO = {
 async function carregarExemplo() {
   elData.value = EXEMPLO.data;
   atualizarAliquotas();
-  $('#aliq-cbs').value = 8.8; $('#aliq-ibsuf').value = 0.05; $('#aliq-ibsmun').value = 0.05;
+  if (exigeAliquotas()) { $('#aliq-cbs').value = 8.8; $('#aliq-ibsuf').value = 0.05; $('#aliq-ibsmun').value = 0.05; }
   elUf.value = EXEMPLO.uf;
   await carregarMunicipios(EXEMPLO.uf, EXEMPLO.municipio);
   lista.innerHTML = '';

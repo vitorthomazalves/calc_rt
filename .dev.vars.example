@@ -1,0 +1,2 @@
+# Copie para .dev.vars: o Worker local repassa para a calculadora Java local em vez do container.
+API_ORIGIN=http://localhost:8080
