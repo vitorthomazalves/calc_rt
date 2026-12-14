@@ -91,7 +91,7 @@ async function reportarErro(request, env) {
     resp = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        authorization: `Bearer ${env.GITHUB_TOKEN.trim()}`,
         accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28',
         'user-agent': 'calc-rt-worker',
